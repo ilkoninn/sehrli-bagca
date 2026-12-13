@@ -1,4 +1,4 @@
-// Sehrli Bağça v2: ekranlar, toxunma və effektlər (məntiq logic.js-dədir).
+// Sehrli Bağça v3: ekranlar, toxunma və effektlər (məntiq logic.js-dədir).
 import * as G from './logic.js';
 import * as FX from './fx.js';
 import { renderScene, dropIn } from './scene.js';
@@ -12,6 +12,11 @@ const saveKey = (id) => `sb2-save-${id}`;
 const EMOJI = { rose: '🌹', tulip: '🌷', daisy: '🌼', lily: '🪷', orchid: '🌸', magic: '💠' };
 const itemSrc = (it) => (it.g ? `assets/items/bag_${it.g}.webp` : `assets/items/${it.c}_${it.l}.webp`);
 const itemImg = (it, cls = '') => `<img class="${cls}" src="${itemSrc(it)}" alt="${G.itemName(it)}" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${EMOJI[it.g || it.c]}'}))">`;
+function portrait(o) {
+  const colors = ['#749d87', '#c77b8c', '#8e87b4', '#c69756'];
+  const color = colors[o.id % colors.length];
+  return `<svg class="portrait" viewBox="0 0 80 96" aria-hidden="true"><defs><linearGradient id="p${o.id}" x2="0" y2="1"><stop stop-color="#fff1cc"/><stop offset="1" stop-color="${color}"/></linearGradient></defs><rect x="2" y="2" width="76" height="92" rx="35" fill="url(#p${o.id})"/><path d="M10 96Q10 66 40 66T70 96" fill="${color}"/><path d="M25 68L40 81 55 68" fill="#fff4df"/><rect x="34" y="57" width="12" height="17" rx="5" fill="#d99d77"/><path d="M18 43Q12 8 40 11Q70 9 63 49L57 66H23Z" fill="#593e37"/><ellipse cx="40" cy="43" rx="21" ry="26" fill="#f0bd94"/><path d="M19 37Q16 10 42 14Q64 13 62 35Q48 30 43 22Q35 36 19 37" fill="#593e37"/><path d="M26 39L33 38M47 38L54 39" stroke="#79503d" stroke-width="2" stroke-linecap="round"/><ellipse cx="30" cy="44" rx="2" ry="3" fill="#42352f"/><ellipse cx="50" cy="44" rx="2" ry="3" fill="#42352f"/><path d="M35 56Q40 60 46 55" fill="none" stroke="#ac5e59" stroke-width="2" stroke-linecap="round"/><ellipse cx="25" cy="51" rx="4" ry="2" fill="#e89883"/><ellipse cx="55" cy="51" rx="4" ry="2" fill="#e89883"/><path d="M60 23q10-15 12 0q-2 10-12 0q-10 8-9-1q2-9 9 1" fill="#e994a7"/><circle cx="60" cy="23" r="3" fill="#ffe29a"/></svg>`;
+}
 const COIN = 'assets/items/coin.webp';
 
 let profileId = null;
@@ -29,7 +34,14 @@ const readProfiles = () => {
   }
 };
 const writeProfiles = (list) => localStorage.setItem(PROFILES_KEY, JSON.stringify(list));
-const loadSave = (id) => G.deserialize(localStorage.getItem(saveKey(id)) || '');
+const loadSave = (id) => {
+  const raw = localStorage.getItem(saveKey(id)) || '';
+  const loaded = G.deserialize(raw);
+  if (loaded && JSON.parse(raw).v === 2 && !localStorage.getItem(`sb2-backup-${id}`)) {
+    localStorage.setItem(`sb2-backup-${id}`, raw);
+  }
+  return loaded;
+};
 
 function save() {
   if (!state || !profileId) return;
@@ -101,6 +113,7 @@ function startProfile(id) {
   FX.iris(() => {
     $('login').classList.add('hidden');
     $('app').classList.remove('hidden');
+    renderStrip();
     update();
     if (state.stats.taps === 0 && state.stage === 1) setTimeout(showStory, 500);
     if (gift) setTimeout(() => toast('🎁 v1-də oynadığın üçün +100 🪙'), 1600);
@@ -198,10 +211,10 @@ function renderOrders() {
         })
         .join('');
       return `<div class="order k-${o.kind}${cells ? ' can' : ''}" data-oid="${o.id}">
-        <div class="who"><span>${cust.icon} ${esc(o.name)}</span>${o.expires ? `<em class="timer" data-exp="${o.expires}">${timeLeft(o)}</em>` : ''}<button class="skip${skipArm === o.id ? ' armed' : ''}" data-skip="${i}" aria-label="Rədd et">✕</button></div>
+        ${portrait(o)}<div class="bubble"><div class="who"><span>${esc(o.name)} <small>${cust.name}</small></span>${o.expires ? `<em class="timer" data-exp="${o.expires}">${timeLeft(o)}</em>` : ''}<button class="skip${skipArm === o.id ? ' armed' : ''}" data-skip="${i}" aria-label="Rədd et">✕</button></div>
         <div class="msg">${cust.special ? `<b>${cust.name}</b> · ` : ''}${esc(o.msg)}</div>
-        <div class="need">${need}</div>
-        <button data-order="${i}" class="send ${cells ? 'ready' : ''}"><img src="${COIN}" alt="">${o.coins}</button>
+        <div class="order-bottom"><div class="need">${need}</div>
+        <button data-order="${i}" class="send ${cells ? 'ready' : ''}"><img src="${COIN}" alt="">${o.coins} <small>${cells ? "Göndər" : "Hazırla"}</small></button></div></div>
       </div>`;
     })
     .join('');
@@ -260,6 +273,8 @@ function update() {
   renderBoard();
   renderInfo();
   renderStagePill();
+  renderTutorial();
+  $("dailyBtn").classList.toggle("claimed", !G.dailyAvailable(state));
   save();
 }
 
@@ -379,8 +394,7 @@ board.addEventListener('pointermove', (e) => {
     cellEl(drag.from)?.classList.add('dragging');
   }
   if (drag.moving) {
-    ghost.style.left = `${e.clientX}px`;
-    ghost.style.top = `${e.clientY}px`;
+    ghost.style.transform = `translate3d(${e.clientX - 32}px, ${e.clientY - 40}px, 0) scale(1.1)`;
     const over = cellAt(e.clientX, e.clientY);
     if (over !== drag.over) {
       board.querySelector('.target')?.classList.remove('target', 'match');
@@ -454,6 +468,7 @@ function openSheet(title, html, bind) {
 }
 function closeSheet() {
   $('sheet').classList.add('hidden');
+  document.querySelector('.sheet-body').style.transform = '';
 }
 $('sheetClose').onclick = closeSheet;
 $('sheet').addEventListener('click', (e) => e.target.id === 'sheet' && closeSheet());
@@ -690,12 +705,12 @@ function showMenu() {
   const s = state.stats;
   openSheet(
     '⚙️ Menyu',
-    `<p><b>${esc(state.player.name)}</b> · Sehrli Bağça v2</p>
+    `<p><b>${esc(state.player.name)}</b> · Sehrli Bağça v3</p>
      <p class="note">Toxunuş: ${s.taps} · Birləşmə: ${s.merges} · Sifariş: ${s.orders} · Xüsusi: ${s.specials} · Qazanc: ${s.earned} 🪙</p>
      <div class="row"><div class="ic">🔊</div><div class="tx"><b>Səs</b>Effekt səsləri</div><button id="sndBtn">${state.settings.sound ? 'Açıq' : 'Bağlı'}</button></div>
      <div class="row"><div class="ic">👤</div><div class="tx"><b>Oyunçunu dəyiş</b>Giriş ekranına qayıt</div><button id="outBtn">Çıx</button></div>
      <div class="row"><div class="ic">🔄</div><div class="tx"><b>Yenidən başla</b>Bu oyunçunun irəliləyişi sıfırlanır</div><button id="resetBtn" class="danger">Sıfırla</button></div>
-     <p class="note">Telefonda "Ana ekrana əlavə et" desən, tətbiq kimi açılır. <a href="v1/">Köhnə versiya (v1)</a></p>`,
+     <p class="note">Telefonda "Ana ekrana əlavə et" desən, tətbiq kimi açılır. <a href="v2/">Köhnə versiya (v2)</a></p>`,
     () => {
       $('sndBtn').onclick = () => {
         state.settings.sound = !state.settings.sound;
@@ -758,3 +773,45 @@ document.addEventListener('visibilitychange', () => document.hidden && save());
 showLogin();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// Tutacaq həm toxunuş, həm aşağı sürüşdürmə ilə işləyir.
+const handle = $('sheetHandle');
+let sheetDrag = null;
+handle.onclick = closeSheet;
+handle.onpointerdown = (e) => { sheetDrag = e.clientY; handle.setPointerCapture(e.pointerId); };
+handle.onpointermove = (e) => {
+  if (sheetDrag === null) return;
+  document.querySelector('.sheet-body').style.transform = `translateY(${Math.max(0, e.clientY - sheetDrag)}px)`;
+};
+handle.onpointerup = (e) => {
+  if (sheetDrag !== null && e.clientY - sheetDrag > 55) closeSheet();
+  document.querySelector('.sheet-body').style.transform = '';
+  sheetDrag = null;
+};
+handle.onpointercancel = () => { sheetDrag = null; document.querySelector('.sheet-body').style.transform = ''; };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+$('dailyBtn').onclick = () => {
+  const available = G.dailyAvailable(state);
+  openSheet('Hər gün bir az sehr', `<div class="daily-art"><img src="assets/items/bag_magic.webp" alt="Hədiyyə kisəsi"></div><p class="story">7 günlük bağça hədiyyəsi. Ardıcıl gəldikcə sikkə mükafatı artır! Gün UTC vaxtı ilə dəyişir.</p><div class="daily-track">${Array.from({length:7}, (_,i)=>`<span class="${i < state.daily.streak ? 'done' : ''}">${i+1}<small>${25+i*5} 🪙</small></span>`).join('')}</div><button id="dailyClaim" class="btn primary wide" ${available ? '' : 'disabled'}>${available ? 'Hədiyyəni al · +5 enerji' : 'Bu gün alınıb · sabah görüşərik'}</button>`, () => {
+    $('dailyClaim').onclick = () => {
+      const r = G.claimDaily(state);
+      if (!r.ok) return;
+      update(); closeSheet(); FX.confetti(32); FX.sfx.levelup(); buzz(30);
+      toast(`Günün hədiyyəsi: +${r.coins} sikkə · +5 enerji`);
+    };
+  });
+};
+function renderTutorial() {
+  if (state.stats.merges > 0) return;
+  const gen = document.querySelector('.cell.gen');
+  if (gen && state.stats.taps < 2) gen.classList.add('tutorial-target');
+  else {
+    const pair = state.board.findIndex((a,i)=>a && !a.g && state.board.some((b,j)=>j!==i && b && !b.g && a.c===b.c && a.l===b.l && a.l<G.MAX_LEVEL));
+    if (pair >= 0) cellEl(pair)?.classList.add('tutorial-merge');
+  }
+}
+// Mövcud çəkilmiş şəkillər alt naviqasiyanı da zənginləşdirir.
+for (const [id, src] of Object.entries({btnGarden:'decor/fairy_house', btnShop:'decor/flower_cart',btnStage:'items/star',btnAd:'items/energy',btnMenu:'decor/lantern'})) {
+  const b = $(id); const label = b.querySelector('span').outerHTML;
+  b.innerHTML = `<img src="assets/${src}.webp" alt="">${label}`;
+}

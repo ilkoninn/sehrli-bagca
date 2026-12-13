@@ -25,7 +25,7 @@
         <button type="submit" class="btn primary">Başla</button>
       </form>
       <button id="guestBtn" class="btn ghost">Qonaq kimi oyna</button>
-      <p class="tiny">Yaddaş bu telefonda qalır. <a href="v1/">Köhnə versiya (v1)</a></p>
+      <p class="tiny">Yaddaş bu telefonda qalır. <a href="v2/">Köhnə versiya (v2)</a></p>
     </div>
   </section>
 
@@ -44,6 +44,7 @@
       <button class="stage-pill" id="stagePill"></button>
     </section>
 
+    <div class="orders-heading"><span>GÜL DÜKANI <small> · sürüşdür →</small></span><button id="dailyBtn">Günün hədiyyəsi</button></div>
     <section class="orders" id="orders" aria-label="Sifarişlər"></section>
 
     <main class="board" id="board"></main>
@@ -75,7 +76,8 @@
   </section>
 
   <div class="sheet hidden" id="sheet">
-    <div class="sheet-body">
+    <div class="sheet-body" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <button id="sheetHandle" aria-label="Paneli bağla: toxun və ya aşağı sürüşdür"><i></i><span>Aşağı sürüşdür · bağla</span></button>
       <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="close" id="sheetClose" aria-label="Bağla">✕</button></div>
       <div id="sheetContent"></div>
     </div>

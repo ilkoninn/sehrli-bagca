@@ -1,4 +1,4 @@
-"""Brauzer smoke testi (v2): telefon ölçüsündə giriş → oyun → merge → sifariş → bağ → dekor → mərhələ.
+"""Brauzer smoke testi (v3): telefon ölçüsündə giriş → oyun → merge → sifariş → bağ → dekor → mərhələ.
 
 İşlətmək (prototip qovluğunda):
   python3 -m http.server 8090 &
@@ -21,6 +21,7 @@ with sync_playwright() as p:
     page.goto(url)
     page.wait_for_selector("#loginScene .bg")
     page.wait_for_timeout(700)
+    page.wait_for_timeout(400)
     page.screenshot(path=f"{shot}-1-login.png")
 
     # Adla daxil ol.
@@ -56,11 +57,12 @@ with sync_playwright() as p:
     ready = page.locator(".order .send.ready")
     coins0 = int(page.evaluate("JSON.parse(localStorage.getItem('sb2-save-'+localStorage.getItem('sb2-last'))).coins"))
     if ready.count():
-        ready.first.click(force=True)
+        ready.first.click()
         page.wait_for_timeout(1200)
         coins1 = int(page.evaluate("JSON.parse(localStorage.getItem('sb2-save-'+localStorage.getItem('sb2-last'))).coins"))
         assert coins1 > coins0, "sifariş pul vermədi"
     page.wait_for_timeout(500)
+    page.wait_for_timeout(400)
     page.screenshot(path=f"{shot}-2-game.png")
 
     # Pul ver və bağda dekor qoy.
@@ -69,27 +71,52 @@ with sync_playwright() as p:
     page.evaluate(
         """() => { const k='sb2-save-'+localStorage.getItem('sb2-last'); const s=JSON.parse(localStorage.getItem(k)); s.coins=500; localStorage.setItem(k, JSON.stringify(s)); }"""
     )
-    page.locator("#profiles [data-id]").first.click(force=True)
+    page.locator("#profiles [data-id]").first.click()
     page.wait_for_selector("#app:not(.hidden)")
     page.wait_for_timeout(1400)
     page.click("#btnGarden")
     page.wait_for_selector("#gardenView:not(.hidden) .slot.empty")
     n0 = page.locator("#gvScene .decor").count()
-    page.locator("#gvScene .slot.empty").first.click(force=True)
+    page.locator("#gvScene .slot.empty").first.click()
     page.wait_for_selector("#sheet:not(.hidden) [data-opt]")
-    page.locator("#sheet [data-opt]:not([disabled])").first.click(force=True)
+    page.locator("#sheet [data-opt]:not([disabled])").first.click()
     page.wait_for_timeout(1300)
     assert page.locator("#gvScene .decor").count() == n0 + 1, "dekor qoyulmadı"
+    page.wait_for_timeout(400)
     page.screenshot(path=f"{shot}-3-garden.png")
     page.click("#gvClose")
 
     page.click("#btnStage")
     page.wait_for_selector("#sheet:not(.hidden) .goal")
+    page.wait_for_timeout(400)
     page.screenshot(path=f"{shot}-4-stage.png")
     page.click("#sheetClose")
     page.click("#btnShop")
     page.wait_for_selector("#sheet:not(.hidden) [data-chain]")
+    page.wait_for_timeout(400)
     page.screenshot(path=f"{shot}-5-shop.png")
+    # Paneli kənara toxunaraq, tutacaqla və aşağı sürüşdürərək bağla.
+    page.mouse.click(10, 20)
+    assert page.locator('#sheet').evaluate("e=>e.classList.contains('hidden')")
+    page.click('#dailyBtn')
+    page.click('#dailyClaim')
+    page.click('#dailyBtn')
+    assert page.locator('#dailyClaim').is_disabled()
+    page.wait_for_timeout(400)
+    page.screenshot(path=f"{shot}-6-daily.png")
+    page.click('#sheetHandle')
+    page.click('#btnShop')
+    page.wait_for_timeout(350)
+    box=page.locator('#sheetHandle').bounding_box()
+    x,y=box['x']+box['width']/2,box['y']+10
+    page.mouse.move(x,y); page.mouse.down(); page.mouse.move(x,y+100,steps=10); page.mouse.up()
+    assert page.locator('#sheet').evaluate("e=>e.classList.contains('hidden')")
+    assert page.locator('#app').evaluate('e=>e.scrollHeight <= e.clientHeight+1'), 'oyun ekrandan daşır'
+    assert page.locator('.order .msg').first.evaluate("e=>getComputedStyle(e).whiteSpace==='normal'")
+    page.locator('.order .msg').first.evaluate("e=>e.textContent='Uzun müştəri mesajı. '.repeat(40)")
+    assert page.locator('.order .msg').first.evaluate('e=>e.scrollHeight > e.clientHeight && e.scrollWidth <= e.clientWidth+1')
+    page.wait_for_timeout(400)
+    page.screenshot(path=f"{shot}-7-long-message.png")
     b.close()
 
 if errors:

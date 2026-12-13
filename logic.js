@@ -228,7 +228,8 @@ const freshProgress = () => ({ orders: 0, coins: 0, blooms: {}, special: {} });
 
 export function newGame(seed = Date.now(), now = Date.now(), player = { name: 'Qonaq', guest: true }) {
   const state = {
-    v: 2,
+    v: 3,
+    daily: { day: "", streak: 0 },
     rng: seed >>> 0,
     player,
     coins: 0,
@@ -655,9 +656,25 @@ export function serialize(state) {
 export function deserialize(json) {
   try {
     const s = JSON.parse(json);
-    if (!s || s.v !== 2 || !Array.isArray(s.board) || s.board.length !== CELLS) return null;
+    if (!s || ![2, 3].includes(s.v) || !Array.isArray(s.board) || s.board.length !== CELLS) return null;
+    s.v = 3;
+    s.daily ||= { day: "", streak: 0 };
     return s;
   } catch {
     return null;
   }
 }
+
+// UTC gün sərhədi: saatı geri çəkmək ikinci mükafat vermir.
+export function claimDaily(state, now = Date.now()) {
+  const day = dayKey(now);
+  if (state.daily.day >= day) return { ok: false };
+  const yesterday = dayKey(now - 86400000);
+  state.daily.streak = state.daily.day === yesterday ? state.daily.streak % 7 + 1 : 1;
+  state.daily.day = day;
+  const coins = 20 + state.daily.streak * 5;
+  state.coins += coins;
+  state.energy += 5;
+  return { ok: true, coins, energy: 5 };
+}
+export const dailyAvailable = (state, now = Date.now()) => state.daily.day < dayKey(now);
