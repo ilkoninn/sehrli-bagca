@@ -115,10 +115,10 @@ export const GARDENS = [
 // Telefon (portret) görünüşü üçün dekor yerləri: fon 3:2 şəkildir və ortadan kəsilir, ona görə
 // hər bağ üçün ayrıca [x, y, w] (səhnənin %-i, y: alt nöqtə). Arxa cərgə kiçik, ön cərgə böyükdür.
 export const PORTRAIT_SLOTS = {
-  heyet: { life: [46, 60, 16], light: [60, 66, 8], seat: [24, 77, 32], focus: [76, 72, 28], water: [52, 89, 28], beds: [19, 97, 34], fence: [84, 97, 30] },
-  absheron: { shade: [28, 64, 36], light: [50, 50, 34], tree: [82, 62, 30], seat: [58, 80, 30], water: [83, 93, 22], life: [20, 91, 20], wall: [42, 99, 30] },
-  bagca: { house: [74, 58, 38], kiosk: [26, 62, 34], seat: [45, 77, 30], water: [75, 93, 30], bloom: [18, 95, 30], tall: [91, 80, 14], life: [11, 82, 14] },
-  malikane: { fountain: [50, 72, 34], gate: [38, 99, 34], statue: [20, 62, 16], gazebo: [80, 64, 34], seat: [20, 80, 26], pond: [80, 95, 32], life: [62, 86, 16] },
+  heyet: { seat: [25, 46, 33], light: [44, 50, 7], life: [62, 47, 14], focus: [79, 64, 28], water: [50, 76, 27], beds: [21, 95, 34], fence: [84, 97, 28] },
+  absheron: { shade: [28, 63, 36], light: [50, 49, 34], tree: [83, 60, 30], seat: [52, 78, 30], water: [83, 93, 22], life: [20, 90, 20], wall: [45, 100, 30] },
+  bagca: { house: [74, 58, 38], kiosk: [26, 62, 34], seat: [47, 78, 30], water: [75, 93, 30], bloom: [20, 95, 30], tall: [90, 40, 15], life: [12, 42, 13] },
+  malikane: { fountain: [50, 66, 34], gate: [32, 100, 32], statue: [16, 58, 16], gazebo: [82, 64, 34], seat: [22, 79, 26], pond: [79, 94, 32], life: [56, 84, 16] },
   sehrli: { fountain: [50, 70, 32], tree: [20, 68, 34], gazebo: [82, 64, 34], arch: [50, 50, 22], lake: [62, 96, 36], glow: [24, 94, 26], home: [91, 80, 18] },
 };
 

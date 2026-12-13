@@ -1,5 +1,6 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overscroll-behavior: none; }
+html, body { position: fixed; inset: 0; width: 100%; }
 body {
   font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: radial-gradient(120% 80% at 50% 0%, #d7f0c0, #8fcf7a 55%, #4f9a55);
@@ -395,3 +396,23 @@ body { background: radial-gradient(ellipse at 50% 20%, #456c59, #152e29 85%); }
   .nav button { min-height: 45px; }
   .nav img { height: 22px; }
 }
+
+/* ---------- v5: panel, bağ oxları, nöqtələr ---------- */
+.sheet-head { padding: 0 4px; touch-action: none; }
+#sheetHandle { padding: 10px 7px 8px; }
+.sheet-body { will-change: transform; touch-action: pan-y; }
+.orders { overscroll-behavior: contain; touch-action: pan-x; }
+.gv-head { align-items: center; gap: 10px; }
+.round {
+  width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; padding: 0 0 3px; line-height: 1;
+  background: linear-gradient(#fffbed, #ecdfc0); color: #4d3720; font-size: 30px; box-shadow: 0 3px 0 #0003, 0 6px 12px #0003;
+  transition: transform .12s, opacity .2s;
+}
+.round:active:not(:disabled) { transform: scale(.9); }
+.round:disabled { opacity: .25; box-shadow: none; }
+.gv-title b { font-size: 20px; text-shadow: 0 2px 0 #0003; }
+.gv-dots { display: flex; justify-content: center; gap: 6px; margin-top: 5px; }
+.gv-dots i { width: 7px; height: 7px; border-radius: 50%; background: #fff5; transition: all .25s; }
+.gv-dots i.lock { background: #fff2; }
+.gv-dots i.on { width: 20px; border-radius: 6px; background: #ffe27a; }
+.scene.locked .bg { filter: grayscale(.7) brightness(.6); }

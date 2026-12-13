@@ -32,7 +32,7 @@ with sync_playwright() as p:
     page.wait_for_selector("#app:not(.hidden) .cell.gen")
     page.wait_for_timeout(1800)
     if page.locator("#sheet:not(.hidden)").count():
-        page.click("#sheetClose")
+        page.click("#sheetHandle")
 
     energy0 = int(page.inner_text("#energy"))
     gen = page.locator(".cell.gen").first
@@ -95,13 +95,14 @@ with sync_playwright() as p:
     page.wait_for_selector("#sheet:not(.hidden) .goal")
     page.wait_for_timeout(400)
     page.screenshot(path=f"{shot}-4-stage.png")
-    page.click("#sheetClose")
+    page.click("#sheetHandle")
     page.click("#btnShop")
     page.wait_for_selector("#sheet:not(.hidden) [data-chain]")
     page.wait_for_timeout(400)
     page.screenshot(path=f"{shot}-5-shop.png")
     # Paneli kənara toxunaraq, tutacaqla və aşağı sürüşdürərək bağla.
     page.mouse.click(10, 20)
+    page.wait_for_timeout(450)
     assert page.locator('#sheet').evaluate("e=>e.classList.contains('hidden')")
     page.click('#dailyBtn')
     page.click('#dailyClaim')
@@ -110,11 +111,17 @@ with sync_playwright() as p:
     page.wait_for_timeout(400)
     page.screenshot(path=f"{shot}-6-daily.png")
     page.click('#sheetHandle')
+    page.wait_for_timeout(450)
     page.click('#btnShop')
-    page.wait_for_timeout(350)
+    page.wait_for_timeout(450)
     box=page.locator('#sheetHandle').bounding_box()
     x,y=box['x']+box['width']/2,box['y']+10
-    page.mouse.move(x,y); page.mouse.down(); page.mouse.move(x,y+100,steps=10); page.mouse.up()
+    cdp=page.context.new_cdp_session(page)
+    pt=lambda yy:[{'x':x,'y':yy}]
+    cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':pt(y)})
+    for i in range(1,12): cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':pt(y+i*12)})
+    cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    page.wait_for_timeout(500)
     assert page.locator('#sheet').evaluate("e=>e.classList.contains('hidden')")
     assert page.locator('#app').evaluate('e=>e.scrollHeight <= e.clientHeight+1'), 'oyun ekrandan daşır'
     assert page.locator('.order .msg').first.evaluate("e=>getComputedStyle(e).whiteSpace==='normal'")

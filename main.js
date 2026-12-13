@@ -106,8 +106,13 @@ function startProfile(id) {
     }
   }
   if (new URLSearchParams(location.search).has('test')) {
+    // Test rejimi: bütün bağlar açıq, yüksək səviyyə, bütün zəncirlər və təkmilləşdirmələr açıq.
     state.coins = Math.max(state.coins, 999999);
     state.energy = Math.max(state.energy, 999);
+    state.level = Math.max(state.level, 30);
+    state.garden = G.GARDENS.length - 1;
+    state.unlocked = [...G.CHAIN_ORDER];
+    for (const k of Object.keys(state.upg)) state.upg[k] = Math.max(state.upg[k], 3);
   }
   FX.setSound(state.settings.sound);
   selected = -1;
@@ -360,6 +365,7 @@ function onOrder(i) {
     if (r.levelUps.length) {
       FX.sfx.levelup();
       FX.ring($('lvlPill'), '#9be7ff');
+      FX.fly($('lvlPill'), $('coinPill'), COIN, 6, () => FX.sfx.coin());
       toast(`⭐ Şöhrət ${state.level}! +10⚡ +${5 * state.level}${coinIcon}<br><small>Daha varlı müştərilər gəlir</small>`, 2400);
     }
   }, 60);
@@ -458,20 +464,46 @@ $('orders').addEventListener('click', (e) => {
 });
 
 // ---------- Panellər ----------
+let sheetClosing = false;
+let sheetAnims = [];
 function openSheet(title, html, bind) {
   $('sheetTitle').innerHTML = title;
   $('sheetContent').innerHTML = html;
   const sh = $('sheet');
-  const was = sh.classList.contains('hidden');
+  const body = sh.querySelector('.sheet-body');
+  const wasOpen = !sh.classList.contains('hidden') && !sheetClosing;
+  sheetAnims.forEach((a) => a.cancel());
+  sheetAnims = [];
+  sheetClosing = false;
   sh.classList.remove('hidden');
-  if (was) sh.querySelector('.sheet-body').animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
+  body.style.transform = '';
+  sh.style.background = '';
+  if (!wasOpen) {
+    body.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
+    sh.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+  }
   bind?.();
 }
-function closeSheet() {
-  $('sheet').classList.add('hidden');
-  document.querySelector('.sheet-body').style.transform = '';
+// Panel aşağı sürüşərək, hamar animasiya ilə bağlanır (from: cari yerdəyişmə, px).
+function closeSheet(from = 0) {
+  const sh = $('sheet');
+  if (sh.classList.contains('hidden') || sheetClosing) return;
+  const body = sh.querySelector('.sheet-body');
+  sheetClosing = true;
+  const dur = Math.max(180, Math.min(300, 300 - from * 0.2));
+  const a = body.animate([{ transform: `translateY(${from}px)` }, { transform: 'translateY(105%)' }], { duration: dur, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' });
+  const b = sh.animate([{ opacity: from ? Math.max(0.2, 1 - from / 500) : 1 }, { opacity: 0 }], { duration: dur, easing: 'linear', fill: 'forwards' });
+  sheetAnims = [a, b];
+  a.onfinish = () => {
+    if (!sheetClosing) return;
+    sheetClosing = false;
+    sh.classList.add('hidden');
+    sheetAnims.forEach((x) => x.cancel());
+    sheetAnims = [];
+    body.style.transform = '';
+    sh.style.background = '';
+  };
 }
-$('sheetClose').onclick = closeSheet;
 $('sheet').addEventListener('click', (e) => e.target.id === 'sheet' && closeSheet());
 
 function showShop() {
@@ -540,30 +572,48 @@ function openGarden(gi = state.garden) {
   FX.sfx.whoosh();
 }
 
-function renderGarden() {
+function renderGarden(dir = 0) {
   const g = G.GARDENS[gvIndex];
-  renderScene($('gvScene'), state, gvIndex, { slots: true, portrait: true });
-  $('gvName').textContent = g.name;
-  $('gvStats').textContent = `${G.gardenFilled(state, gvIndex)}/${g.slots.length} yer · Gözəllik ${G.beauty(state)} · Şöhrət ${G.prestige(state)} · Bonus +${Math.round(G.beautyBonus(state) * 100)}%`;
+  const locked = gvIndex > state.garden;
+  renderScene($('gvScene'), state, gvIndex, { slots: !locked, portrait: true });
+  $('gvScene').classList.toggle('locked', locked);
+  $('gvName').textContent = `${locked ? '🔒 ' : ''}${g.name}`;
+  $('gvStats').textContent = locked
+    ? 'Hələ bağlıdır'
+    : `${G.gardenFilled(state, gvIndex)}/${g.slots.length} yer · Gözəllik ${G.beauty(state)} · Şöhrət ${G.prestige(state)}`;
+  $('gvDots').innerHTML = G.GARDENS.map((_, i) => `<i class="${i === gvIndex ? 'on' : i > state.garden ? 'lock' : ''}"></i>`).join('');
   $('gvPrev').disabled = gvIndex === 0;
-  $('gvNext').disabled = gvIndex >= state.garden;
+  $('gvNext').disabled = gvIndex >= G.GARDENS.length - 1;
   $('gvCoins').textContent = state.coins;
-  const empty = G.GARDENS[gvIndex].slots.length - G.gardenFilled(state, gvIndex);
-  $('gvHint').textContent = empty ? '✨ Parlayan "+" yerlərə toxun və dekor seç. Gözəllik şöhrəti, şöhrət isə qazancı artırır.' : '🌸 Bu bağ tamamdır! Dekora toxunub başqası ilə əvəz edə bilərsən.';
+  const empty = g.slots.length - G.gardenFilled(state, gvIndex);
+  $('gvHint').textContent = locked
+    ? '🔒 Əvvəlki bağı tamamla və mərhələni bitir, bu bağ açılacaq.'
+    : empty ? '✨ Parlayan "+" yerlərə toxun və dekor seç. Gözəllik şöhrəti, şöhrət isə qazancı artırır.' : '🌸 Bu bağ tamamdır! Dekora toxunub başqası ilə əvəz edə bilərsən.';
+  if (dir) $('gvScene').animate([{ opacity: 0, transform: `translateX(${dir * 36}px) scale(.98)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' });
 }
 
-$('gvPrev').onclick = () => {
-  if (gvIndex > 0) {
-    gvIndex--;
-    renderGarden();
-  }
-};
-$('gvNext').onclick = () => {
-  if (gvIndex < state.garden) {
-    gvIndex++;
-    renderGarden();
-  }
-};
+function gardenGo(step) {
+  const n = gvIndex + step;
+  if (n < 0 || n >= G.GARDENS.length) return;
+  gvIndex = n;
+  FX.sfx.whoosh();
+  renderGarden(step);
+}
+$('gvPrev').onclick = () => gardenGo(-1);
+$('gvNext').onclick = () => gardenGo(1);
+// Bağlar arasında yana sürüşdürmə.
+{
+  const wrap = document.querySelector('.gv-wrap');
+  let s = null;
+  wrap.addEventListener('touchstart', (e) => { s = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
+  wrap.addEventListener('touchend', (e) => {
+    if (!s) return;
+    const dx = e.changedTouches[0].clientX - s.x;
+    const dy = e.changedTouches[0].clientY - s.y;
+    s = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) gardenGo(dx < 0 ? 1 : -1);
+  });
+}
 $('gvClose').onclick = () => {
   $('gardenView').classList.add('hidden');
   renderStrip();
@@ -779,21 +829,57 @@ showLogin();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-// Tutacaq həm toxunuş, həm aşağı sürüşdürmə ilə işləyir.
-const handle = $('sheetHandle');
-let sheetDrag = null;
-handle.onclick = closeSheet;
-handle.onpointerdown = (e) => { sheetDrag = e.clientY; handle.setPointerCapture(e.pointerId); };
-handle.onpointermove = (e) => {
-  if (sheetDrag === null) return;
-  document.querySelector('.sheet-body').style.transform = `translateY(${Math.max(0, e.clientY - sheetDrag)}px)`;
-};
-handle.onpointerup = (e) => {
-  if (sheetDrag !== null && e.clientY - sheetDrag > 55) closeSheet();
-  document.querySelector('.sheet-body').style.transform = '';
-  sheetDrag = null;
-};
-handle.onpointercancel = () => { sheetDrag = null; document.querySelector('.sheet-body').style.transform = ''; };
+// Panel: tutacaqdan, başlıqdan və ya yuxarıda olanda məzmundan aşağı çək. Barmağı izləyir, buraxanda sürətə görə bağlanır.
+{
+  const sheet = $('sheet');
+  const body = sheet.querySelector('.sheet-body');
+  const handle = $('sheetHandle');
+  let st = null;
+  let moved = false;
+  body.addEventListener('touchstart', (e) => {
+    if (sheetClosing || e.touches.length !== 1) return;
+    const grab = !!e.target.closest('#sheetHandle, .sheet-head');
+    st = { y: e.touches[0].clientY, t: performance.now(), last: e.touches[0].clientY, lt: performance.now(), v: 0, grab, active: false };
+    moved = false;
+  }, { passive: true });
+  body.addEventListener('touchmove', (e) => {
+    if (!st) return;
+    const y = e.touches[0].clientY;
+    const dy = y - st.y;
+    if (!st.active) {
+      if (dy > 6 && (st.grab || body.scrollTop <= 0)) st.active = true;
+      else if (Math.abs(dy) > 6) { st = null; return; }
+      else return;
+    }
+    e.preventDefault();
+    moved = true;
+    const now = performance.now();
+    st.v = (y - st.last) / Math.max(1, now - st.lt);
+    st.last = y;
+    st.lt = now;
+    const off = Math.max(0, dy - 6);
+    body.style.transform = `translateY(${off}px)`;
+    sheet.style.background = `rgba(0,0,0,${0.4 * Math.max(0, 1 - off / 420)})`;
+  }, { passive: false });
+  const release = () => {
+    if (!st) return;
+    const s = st;
+    st = null;
+    if (!s.active) return;
+    const off = Math.max(0, s.last - s.y - 6);
+    if (off > 70 || s.v > 0.6) {
+      sheet.style.background = '';
+      closeSheet(off);
+    } else {
+      body.style.transform = '';
+      sheet.style.background = '';
+      body.animate([{ transform: `translateY(${off}px)` }, { transform: 'translateY(0)' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+    }
+  };
+  body.addEventListener('touchend', release);
+  body.addEventListener('touchcancel', release);
+  handle.onclick = () => { if (!moved) closeSheet(); moved = false; };
+}
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 $('dailyBtn').onclick = () => {
   const available = G.dailyAvailable(state);
@@ -801,7 +887,9 @@ $('dailyBtn').onclick = () => {
     $('dailyClaim').onclick = () => {
       const r = G.claimDaily(state);
       if (!r.ok) return;
-      update(); closeSheet(); FX.confetti(32); FX.sfx.levelup(); buzz(30);
+      closeSheet(); FX.confetti(32); FX.sfx.levelup(); buzz(30);
+      FX.fly($('dailyBtn'), $('coinPill'), COIN, 8, () => FX.sfx.coin());
+      update();
       toast(`Günün hədiyyəsi: +${r.coins} sikkə · +5 enerji`);
     };
   });
@@ -820,3 +908,8 @@ for (const [id, src] of Object.entries({btnGarden:'decor/fairy_house', btnShop:'
   const b = $(id); const label = b.querySelector('span').outerHTML;
   b.innerHTML = `<img src="assets/${src}.webp" alt="">${label}`;
 }
+
+// iPhone-da lövhədə aşağı sürüşdürəndə səhifənin yenilənməsinin (pull-to-refresh) qarşısını al.
+document.addEventListener('touchmove', (e) => {
+  if (!e.target.closest('.sheet-body, .orders')) e.preventDefault();
+}, { passive: false });
