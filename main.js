@@ -542,7 +542,7 @@ function openGarden(gi = state.garden) {
 
 function renderGarden() {
   const g = G.GARDENS[gvIndex];
-  renderScene($('gvScene'), state, gvIndex, { slots: true });
+  renderScene($('gvScene'), state, gvIndex, { slots: true, portrait: true });
   $('gvName').textContent = g.name;
   $('gvStats').textContent = `${G.gardenFilled(state, gvIndex)}/${g.slots.length} yer · Gözəllik ${G.beauty(state)} · Şöhrət ${G.prestige(state)} · Bonus +${Math.round(G.beautyBonus(state) * 100)}%`;
   $('gvPrev').disabled = gvIndex === 0;

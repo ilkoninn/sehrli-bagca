@@ -1,5 +1,5 @@
 // Bağ səhnəsi: fon + yerləşdirilmiş dekorlar + canlı mühit (kəpənək, yırğalanma, su parıltısı, gecə işıqları).
-import { GARDENS } from './logic.js';
+import { GARDENS, PORTRAIT_SLOTS } from './logic.js';
 
 const SWAY = new Set(['rose_arch', 'pomegranate', 'butterfly_bush', 'fig', 'grape_pergola', 'sunflowers', 'lavender', 'tulip_planter', 'raised_bed', 'pots', 'glow_tree', 'topiary', 'baskets', 'mushrooms']);
 const WATER = new Set(['birdbath', 'fountain_s', 'jug_fountain', 'pond', 'fountain_grand', 'pond_bridge', 'crystal_fountain', 'magic_lake', 'well', 'footbridge']);
@@ -19,7 +19,10 @@ export function renderScene(el, state, gi, opts = {}) {
   const parts = [`<img class="bg" src="assets/bg/${g.bg}.webp" alt="${g.name}" draggable="false">`];
   let filled = 0;
   let lifeCount = 0;
-  for (const slot of g.slots) {
+  const pl = opts.portrait ? PORTRAIT_SLOTS[g.id] : null;
+  for (const base of g.slots) {
+    const p = pl && pl[base.id];
+    const slot = p ? { ...base, x: p[0], y: p[1], w: p[2] } : base;
     const optId = decor[slot.id];
     const z = Math.round(slot.y * 10);
     if (optId) {
@@ -38,7 +41,7 @@ export function renderScene(el, state, gi, opts = {}) {
     }
     if (opts.slots) {
       parts.push(
-        `<button class="slot ${optId ? 'filled' : 'empty'}" data-slot="${slot.id}" style="left:${slot.x}%;top:${slot.y - (optId ? 4 : 6)}%;z-index:${optId ? 900 : 950}" aria-label="${slot.name}">${optId ? '✎' : '+'}</button>`,
+        `<button class="slot ${optId ? 'filled' : 'empty'}" data-slot="${slot.id}" style="left:${slot.x}%;top:${slot.y - (p ? slot.w * 0.3 : optId ? 4 : 6)}%;z-index:${optId ? 1100 : 1150}" aria-label="${slot.name}">${optId ? '✎' : '+'}</button>`,
       );
     }
   }
@@ -61,12 +64,12 @@ export function dropIn(el, slotId) {
   if (!d) return null;
   d.animate(
     [
-      { transform: 'translate(-50%,-100%) translateY(-60px) scale(.6)', opacity: 0 },
+      { transform: 'translate(-50%,-100%) translateY(-90px) scale(.5)', opacity: 0 },
       { transform: 'translate(-50%,-100%) translateY(0) scale(1.08,.9)', opacity: 1, offset: 0.6 },
       { transform: 'translate(-50%,-100%) scale(.96,1.05)', offset: 0.8 },
       { transform: 'translate(-50%,-100%) scale(1)' },
     ],
-    { duration: 600, easing: 'ease-out' },
+    { duration: 700, easing: 'cubic-bezier(.3,.7,.4,1)' },
   );
   return d;
 }
