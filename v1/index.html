@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#4c9a52" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Sehrli Bağça</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="pill lvl"><span class="star">⭐<b id="level">1</b></span><div class="bar"><i id="xpbar"></i></div></div>
+      <div class="pill energy" id="energyPill">⚡ <b id="energy">30</b><small id="energyTimer"></small></div>
+      <div class="pill coins">🪙 <b id="coins">0</b></div>
+    </header>
+
+    <section class="banner" id="banner">
+      <div class="banner-label">Bağı bərpa et <span id="gardenPct">0%</span></div>
+      <div class="garden-icons" id="gardenIcons"></div>
+    </section>
+
+    <section class="orders" id="orders" aria-label="Onlayn sifarişlər"></section>
+
+    <main class="board" id="board"></main>
+
+    <section class="info" id="info">Kisəyə 🧺 toxun, eyni iki çiçəyi bir-birinin üstünə sürüşdür.</section>
+
+    <nav class="nav">
+      <button id="btnGarden">⛲<span>Bərpa</span></button>
+      <button id="btnShop">🏪<span>Dükan</span></button>
+      <button id="btnAd">📺<span>Enerji</span></button>
+      <button id="btnMenu">⚙️<span>Menyu</span></button>
+    </nav>
+  </div>
+
+  <div class="sheet hidden" id="sheet">
+    <div class="sheet-body">
+      <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="close" id="sheetClose">✕</button></div>
+      <div id="sheetContent"></div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <div class="drag-ghost hidden" id="ghost"></div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,15 +1,16 @@
-"""Brauzer smoke testi: telefon ölçüsündə açır, kisəyə toxunur, sürüşdürüb birləşdirir, ekran şəkli çəkir.
+"""Brauzer smoke testi (v2): telefon ölçüsündə giriş → oyun → merge → sifariş → bağ → dekor → mərhələ.
 
 İşlətmək (prototip qovluğunda):
-  python3 -m http.server 8080 &
-  uv run --with playwright python tests/smoke.py http://localhost:8080/ /tmp/bagca.png
+  python3 -m http.server 8090 &
+  uv run --with playwright python tests/smoke.py http://localhost:8090/ /tmp/bagca
+Ekran şəkilləri: /tmp/bagca-1-login.png, -2-game.png, -3-garden.png, -4-stage.png, -5-shop.png
 """
 import sys
 
 from playwright.sync_api import sync_playwright
 
-url = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080/"
-shot = sys.argv[2] if len(sys.argv) > 2 else "/tmp/bagca.png"
+url = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8090/"
+shot = sys.argv[2] if len(sys.argv) > 2 else "/tmp/bagca"
 errors = []
 
 with sync_playwright() as p:
@@ -18,15 +19,25 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.goto(url)
-    page.wait_for_selector(".cell.gen")
+    page.wait_for_selector("#loginScene .bg")
+    page.wait_for_timeout(700)
+    page.screenshot(path=f"{shot}-1-login.png")
+
+    # Adla daxil ol.
+    page.fill("#nameInput", "İlkin")
+    page.click("#loginForm button")
+    page.wait_for_selector("#app:not(.hidden) .cell.gen")
+    page.wait_for_timeout(1800)
+    if page.locator("#sheet:not(.hidden)").count():
+        page.click("#sheetClose")
 
     energy0 = int(page.inner_text("#energy"))
     gen = page.locator(".cell.gen").first
     for _ in range(4):
         gen.click()
+        page.wait_for_timeout(120)
     assert int(page.inner_text("#energy")) == energy0 - 4, "enerji azalmadı"
 
-    # İlk iki toxumu (0 və 1-ci xana) sürüşdürüb birləşdir.
     def center(i):
         box = page.locator(f'.cell[data-i="{i}"]').bounding_box()
         return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
@@ -41,11 +52,44 @@ with sync_playwright() as p:
     lv = page.inner_text('.cell[data-i="1"] .lv')
     assert lv == "2", f"merge olmadı, səviyyə: {lv}"
 
-    page.locator("#btnShop").click()
-    page.wait_for_selector("#sheet:not(.hidden)")
-    page.locator("#sheetClose").click()
+    # Hazır sifariş varsa göndər.
+    ready = page.locator(".order .send.ready")
+    coins0 = int(page.evaluate("JSON.parse(localStorage.getItem('sb2-save-'+localStorage.getItem('sb2-last'))).coins"))
+    if ready.count():
+        ready.first.click(force=True)
+        page.wait_for_timeout(1200)
+        coins1 = int(page.evaluate("JSON.parse(localStorage.getItem('sb2-save-'+localStorage.getItem('sb2-last'))).coins"))
+        assert coins1 > coins0, "sifariş pul vermədi"
+    page.wait_for_timeout(500)
+    page.screenshot(path=f"{shot}-2-game.png")
 
-    page.screenshot(path=shot)
+    # Pul ver və bağda dekor qoy.
+    page.reload()
+    page.wait_for_selector("#profiles [data-id]")
+    page.evaluate(
+        """() => { const k='sb2-save-'+localStorage.getItem('sb2-last'); const s=JSON.parse(localStorage.getItem(k)); s.coins=500; localStorage.setItem(k, JSON.stringify(s)); }"""
+    )
+    page.locator("#profiles [data-id]").first.click(force=True)
+    page.wait_for_selector("#app:not(.hidden)")
+    page.wait_for_timeout(1400)
+    page.click("#btnGarden")
+    page.wait_for_selector("#gardenView:not(.hidden) .slot.empty")
+    n0 = page.locator("#gvScene .decor").count()
+    page.locator("#gvScene .slot.empty").first.click(force=True)
+    page.wait_for_selector("#sheet:not(.hidden) [data-opt]")
+    page.locator("#sheet [data-opt]:not([disabled])").first.click(force=True)
+    page.wait_for_timeout(1300)
+    assert page.locator("#gvScene .decor").count() == n0 + 1, "dekor qoyulmadı"
+    page.screenshot(path=f"{shot}-3-garden.png")
+    page.click("#gvClose")
+
+    page.click("#btnStage")
+    page.wait_for_selector("#sheet:not(.hidden) .goal")
+    page.screenshot(path=f"{shot}-4-stage.png")
+    page.click("#sheetClose")
+    page.click("#btnShop")
+    page.wait_for_selector("#sheet:not(.hidden) [data-chain]")
+    page.screenshot(path=f"{shot}-5-shop.png")
     b.close()
 
 if errors:
