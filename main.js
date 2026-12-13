@@ -105,6 +105,10 @@ function startProfile(id) {
       gift = true;
     }
   }
+  if (new URLSearchParams(location.search).has('test')) {
+    state.coins = Math.max(state.coins, 999999);
+    state.energy = Math.max(state.energy, 999);
+  }
   FX.setSound(state.settings.sound);
   selected = -1;
   FX.iris(() => {
