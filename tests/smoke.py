@@ -1,4 +1,4 @@
-"""Brauzer smoke testi (v3): telefon ölçüsündə giriş → oyun → merge → sifariş → bağ → dekor → mərhələ.
+"""Brauzer smoke testi (v4): telefon ölçüsündə giriş → oyun → merge → sifariş → bağ → dekor → mərhələ.
 
 İşlətmək (prototip qovluğunda):
   python3 -m http.server 8090 &
@@ -12,10 +12,12 @@ from playwright.sync_api import sync_playwright
 url = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8090/"
 shot = sys.argv[2] if len(sys.argv) > 2 else "/tmp/bagca"
 errors = []
+width = int(sys.argv[3]) if len(sys.argv) > 3 else 390
+height = int(sys.argv[4]) if len(sys.argv) > 4 else 844
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    page = b.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True)
+    page = b.new_page(viewport={"width": width, "height": height}, device_scale_factor=2, has_touch=True)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: m.type == "error" and errors.append(m.text))
     page.goto(url)
@@ -64,6 +66,9 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
     page.wait_for_timeout(400)
     page.screenshot(path=f"{shot}-2-game.png")
+
+    assert page.locator('#board').bounding_box()['width'] >= width - 20, 'lövhə dardır'
+    assert page.locator('.portrait').first.get_attribute('aria-label'), 'portret təsviri yoxdur'
 
     # Pul ver və bağda dekor qoy.
     page.reload()

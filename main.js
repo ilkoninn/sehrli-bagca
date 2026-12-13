@@ -1,5 +1,6 @@
-// Sehrli Bağça v3: ekranlar, toxunma və effektlər (məntiq logic.js-dədir).
+// Sehrli Bağça v4: ekranlar, toxunma və effektlər (məntiq logic.js-dədir).
 import * as G from './logic.js';
+import { portrait } from './portraits.js';
 import * as FX from './fx.js';
 import { renderScene, dropIn } from './scene.js';
 
@@ -12,12 +13,8 @@ const saveKey = (id) => `sb2-save-${id}`;
 const EMOJI = { rose: '🌹', tulip: '🌷', daisy: '🌼', lily: '🪷', orchid: '🌸', magic: '💠' };
 const itemSrc = (it) => (it.g ? `assets/items/bag_${it.g}.webp` : `assets/items/${it.c}_${it.l}.webp`);
 const itemImg = (it, cls = '') => `<img class="${cls}" src="${itemSrc(it)}" alt="${G.itemName(it)}" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${EMOJI[it.g || it.c]}'}))">`;
-function portrait(o) {
-  const colors = ['#749d87', '#c77b8c', '#8e87b4', '#c69756'];
-  const color = colors[o.id % colors.length];
-  return `<svg class="portrait" viewBox="0 0 80 96" aria-hidden="true"><defs><linearGradient id="p${o.id}" x2="0" y2="1"><stop stop-color="#fff1cc"/><stop offset="1" stop-color="${color}"/></linearGradient></defs><rect x="2" y="2" width="76" height="92" rx="35" fill="url(#p${o.id})"/><path d="M10 96Q10 66 40 66T70 96" fill="${color}"/><path d="M25 68L40 81 55 68" fill="#fff4df"/><rect x="34" y="57" width="12" height="17" rx="5" fill="#d99d77"/><path d="M18 43Q12 8 40 11Q70 9 63 49L57 66H23Z" fill="#593e37"/><ellipse cx="40" cy="43" rx="21" ry="26" fill="#f0bd94"/><path d="M19 37Q16 10 42 14Q64 13 62 35Q48 30 43 22Q35 36 19 37" fill="#593e37"/><path d="M26 39L33 38M47 38L54 39" stroke="#79503d" stroke-width="2" stroke-linecap="round"/><ellipse cx="30" cy="44" rx="2" ry="3" fill="#42352f"/><ellipse cx="50" cy="44" rx="2" ry="3" fill="#42352f"/><path d="M35 56Q40 60 46 55" fill="none" stroke="#ac5e59" stroke-width="2" stroke-linecap="round"/><ellipse cx="25" cy="51" rx="4" ry="2" fill="#e89883"/><ellipse cx="55" cy="51" rx="4" ry="2" fill="#e89883"/><path d="M60 23q10-15 12 0q-2 10-12 0q-10 8-9-1q2-9 9 1" fill="#e994a7"/><circle cx="60" cy="23" r="3" fill="#ffe29a"/></svg>`;
-}
 const COIN = 'assets/items/coin.webp';
+const coinIcon = `<img class="coin-icon" src="${COIN}" alt="sikkə">`;
 
 let profileId = null;
 let state = null;
@@ -116,7 +113,7 @@ function startProfile(id) {
     renderStrip();
     update();
     if (state.stats.taps === 0 && state.stage === 1) setTimeout(showStory, 500);
-    if (gift) setTimeout(() => toast('🎁 v1-də oynadığın üçün +100 🪙'), 1600);
+    if (gift) setTimeout(() => toast(`🎁 v1-də oynadığın üçün +100 ${coinIcon}`), 1600);
   });
 }
 
@@ -256,7 +253,7 @@ function renderInfo() {
   }
   const next = it.l < G.MAX_LEVEL ? `→ ${itemImg({ c: it.c, l: it.l + 1 }, 'mini')}` : '✨ ən yüksək';
   info.innerHTML = `<span class="iname"><b>${G.itemName(it)}</b> ${next}</span>
-    <button id="sellBtn">Sat +${G.itemValue(it)} 🪙</button>`;
+    <button id="sellBtn">Sat +${G.itemValue(it)} ${coinIcon}</button>`;
   $('sellBtn').onclick = () => {
     const cell = document.querySelector(`.cell[data-i="${selected}"]`);
     const v = G.sellItem(state, selected);
@@ -350,7 +347,7 @@ function onOrder(i) {
   buzz(40);
   const special = G.CUSTOMERS[o.kind].special;
   FX.fly(card, $('coinPill'), COIN, special ? 10 : 6, () => FX.sfx.coin());
-  FX.floatText(card, `+${r.coins} 🪙  +${r.xp} ⭐`, '#fff');
+  FX.floatText(card, `+${r.coins} sikkə  +${r.xp} ⭐`, '#fff');
   if (special) FX.confetti(30);
   selected = -1;
   setTimeout(() => {
@@ -359,7 +356,7 @@ function onOrder(i) {
     if (r.levelUps.length) {
       FX.sfx.levelup();
       FX.ring($('lvlPill'), '#9be7ff');
-      toast(`⭐ Şöhrət ${state.level}! +10⚡ +${5 * state.level}🪙<br><small>Daha varlı müştərilər gəlir</small>`, 2400);
+      toast(`⭐ Şöhrət ${state.level}! +10⚡ +${5 * state.level}${coinIcon}<br><small>Daha varlı müştərilər gəlir</small>`, 2400);
     }
   }, 60);
 }
@@ -479,7 +476,7 @@ function showShop() {
       const ch = G.CHAINS[c];
       const owned = state.unlocked.includes(c);
       const locked = state.stage < ch.stage;
-      const label = owned ? 'Var ✓' : locked ? `Mərhələ ${ch.stage}` : `${ch.price} 🪙`;
+      const label = owned ? 'Var ✓' : locked ? `Mərhələ ${ch.stage}` : `${ch.price} ${coinIcon}`;
       const dis = owned || locked || state.coins < ch.price ? 'disabled' : '';
       const desc = `Dəyər ×${ch.mult}${ch.cost > 1 ? `, toxunuş ⚡${ch.cost}` : ''}`;
       return `<div class="row${locked ? ' locked' : ''}"><div class="ic">${itemImg({ g: c })}</div><div class="tx"><b>${ch.name} kisəsi</b>${desc}</div>
@@ -492,7 +489,7 @@ function showShop() {
       const max = lvl >= u.max;
       const locked = state.stage < u.stage;
       const price = G.upgradePrice(id, lvl);
-      const label = max ? 'Maks.' : locked ? `Mərhələ ${u.stage}` : `${price} 🪙`;
+      const label = max ? 'Maks.' : locked ? `Mərhələ ${u.stage}` : `${price} ${coinIcon}`;
       const dis = max || locked || state.coins < price ? 'disabled' : '';
       return `<div class="row${locked ? ' locked' : ''}"><div class="ic">${u.icon}</div><div class="tx"><b>${u.name} <small>${lvl}/${u.max}</small></b>${u.desc}</div>
         <button data-up="${id}" ${dis}>${label}</button></div>`;
@@ -581,7 +578,7 @@ function showSlot(slotId) {
     .map((o) => {
       const price = G.decorPrice(state, gvIndex, slotId, o.id);
       const placed = cur === o.id;
-      const label = placed ? 'Qoyulub ✓' : price === 0 ? 'Pulsuz' : `${price} 🪙`;
+      const label = placed ? 'Qoyulub ✓' : price === 0 ? 'Pulsuz' : `${price} ${coinIcon}`;
       const dis = placed || state.coins < price ? 'disabled' : '';
       return `<div class="row decor-row"><div class="ic big"><img src="assets/decor/${o.id}.webp" alt=""></div><div class="tx"><b>${o.name}</b>Gözəllik +${o.beauty}</div>
         <button data-opt="${o.id}" ${dis}>${label}</button></div>`;
@@ -617,13 +614,17 @@ function showSlot(slotId) {
 }
 
 // ---------- Mərhələ və hekayə ----------
+function goalIcon(done) {
+  return `<svg class="goal-icon" viewBox="0 0 24 24" role="img" aria-label="${done ? 'Tamamlandı' : 'Davam edir'}"><circle cx="12" cy="12" r="10" fill="${done ? '#41834d' : '#fff2cd'}" stroke="#729363" stroke-width="2"/>${done ? '<path d="m6 12 4 4 8-8" fill="none" stroke="white" stroke-width="2"/>' : '<path d="M12 6v6l4 2" fill="none" stroke="#8d7139" stroke-width="2"/>'}</svg>`;
+}
+
 function goalsHtml() {
   return G.stageDef(state.stage)
     .goals.map((g) => {
       const [c, n] = G.goalProgress(state, g);
       const ok = c >= n;
       const pct = Math.min(100, (c / n) * 100);
-      return `<div class="goal${ok ? ' ok' : ''}"><span>${ok ? '✅' : '⬜'} ${G.goalText(g)}</span><small>${Math.min(c, n)}/${n}</small><div class="gbar"><i style="width:${pct}%"></i></div></div>`;
+      return `<div class="goal${ok ? ' ok' : ''}"><span>${goalIcon(ok)} ${G.goalText(g)}</span><small>${Math.min(c, n)}/${n}</small><div class="gbar"><i style="width:${pct}%"></i></div></div>`;
     })
     .join('');
 }
@@ -637,7 +638,7 @@ function showStory() {
   openSheet(
     `📜 Mərhələ ${state.stage}: ${esc(def.title)}`,
     `${prog}<p class="story">${esc(def.story)}</p>${goalsHtml()}
-     <div class="reward">Mükafat: <b>${rw.coins} 🪙</b> · <b>${rw.energy} ⚡</b>${def.move ? ' · <b>🚚 yeni bağ</b>' : ''}</div>
+     <div class="reward">Mükafat: <b>${rw.coins} ${coinIcon}</b> · <b>${rw.energy} ⚡</b>${def.move ? ' · <b>🚚 yeni bağ</b>' : ''}</div>
      <button class="btn primary wide" id="claimBtn" ${ready ? '' : 'disabled'}>${ready ? 'Mükafatı al 🎁' : 'Hədəfləri tamamla'}</button>`,
     () => {
       $('claimBtn').onclick = claim;
@@ -653,7 +654,7 @@ function claim() {
   FX.confetti(80);
   FX.sfx.levelup();
   FX.fly($('stagePill'), $('coinPill'), COIN, 10, () => FX.sfx.coin());
-  toast(`🎉 Mərhələ ${r.stage - 1} tamam! +${r.reward.coins}🪙 +${r.reward.energy}⚡`, 2400);
+  toast(`🎉 Mərhələ ${r.stage - 1} tamam! +${r.reward.coins}${coinIcon} +${r.reward.energy}⚡`, 2400);
   update();
   if (r.moved) {
     setTimeout(() => {
@@ -706,7 +707,7 @@ function showMenu() {
   openSheet(
     '⚙️ Menyu',
     `<p><b>${esc(state.player.name)}</b> · Sehrli Bağça v3</p>
-     <p class="note">Toxunuş: ${s.taps} · Birləşmə: ${s.merges} · Sifariş: ${s.orders} · Xüsusi: ${s.specials} · Qazanc: ${s.earned} 🪙</p>
+     <p class="note">Toxunuş: ${s.taps} · Birləşmə: ${s.merges} · Sifariş: ${s.orders} · Xüsusi: ${s.specials} · Qazanc: ${s.earned} ${coinIcon}</p>
      <div class="row"><div class="ic">🔊</div><div class="tx"><b>Səs</b>Effekt səsləri</div><button id="sndBtn">${state.settings.sound ? 'Açıq' : 'Bağlı'}</button></div>
      <div class="row"><div class="ic">👤</div><div class="tx"><b>Oyunçunu dəyiş</b>Giriş ekranına qayıt</div><button id="outBtn">Çıx</button></div>
      <div class="row"><div class="ic">🔄</div><div class="tx"><b>Yenidən başla</b>Bu oyunçunun irəliləyişi sıfırlanır</div><button id="resetBtn" class="danger">Sıfırla</button></div>
@@ -792,7 +793,7 @@ handle.onpointercancel = () => { sheetDrag = null; document.querySelector('.shee
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 $('dailyBtn').onclick = () => {
   const available = G.dailyAvailable(state);
-  openSheet('Hər gün bir az sehr', `<div class="daily-art"><img src="assets/items/bag_magic.webp" alt="Hədiyyə kisəsi"></div><p class="story">7 günlük bağça hədiyyəsi. Ardıcıl gəldikcə sikkə mükafatı artır! Gün UTC vaxtı ilə dəyişir.</p><div class="daily-track">${Array.from({length:7}, (_,i)=>`<span class="${i < state.daily.streak ? 'done' : ''}">${i+1}<small>${25+i*5} 🪙</small></span>`).join('')}</div><button id="dailyClaim" class="btn primary wide" ${available ? '' : 'disabled'}>${available ? 'Hədiyyəni al · +5 enerji' : 'Bu gün alınıb · sabah görüşərik'}</button>`, () => {
+  openSheet('Hər gün bir az sehr', `<div class="daily-art"><img src="assets/items/bag_magic.webp" alt="Hədiyyə kisəsi"></div><p class="story">7 günlük bağça hədiyyəsi. Ardıcıl gəldikcə sikkə mükafatı artır! Gün UTC vaxtı ilə dəyişir.</p><div class="daily-track">${Array.from({length:7}, (_,i)=>`<span class="${i < state.daily.streak ? 'done' : ''}">${i+1}<small>${25+i*5} ${coinIcon}</small></span>`).join('')}</div><button id="dailyClaim" class="btn primary wide" ${available ? '' : 'disabled'}>${available ? 'Hədiyyəni al · +5 enerji' : 'Bu gün alınıb · sabah görüşərik'}</button>`, () => {
     $('dailyClaim').onclick = () => {
       const r = G.claimDaily(state);
       if (!r.ok) return;

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#3f7f45" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Sehrli Bağça</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="preload" href="assets/bg/bg1.webp" as="image" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Giriş: arxada oyunçunun öz bağı -->
+  <section id="login" class="screen">
+    <div class="login-scene"><div id="loginScene" class="scene"></div></div>
+    <div class="login-card">
+      <h1 class="logo"><span>Sehrli</span> Bağça</h1>
+      <p class="tagline">Nənənin həyətindən sehrli bağa qədər</p>
+      <div id="profiles"></div>
+      <form id="loginForm" autocomplete="off">
+        <input id="nameInput" maxlength="16" placeholder="Adın" aria-label="Adın" />
+        <button type="submit" class="btn primary">Başla</button>
+      </form>
+      <button id="guestBtn" class="btn ghost">Qonaq kimi oyna</button>
+      <p class="tiny">Yaddaş bu telefonda qalır. <a href="../v2/">Köhnə versiya (v2)</a></p>
+    </div>
+  </section>
+
+  <!-- Oyun -->
+  <div id="app" class="hidden">
+    <header class="top">
+      <button class="pill lvl" id="lvlPill" aria-label="Şöhrət"><span class="star"><img src="assets/items/star.webp" alt=""><b id="level">1</b></span><div class="bar"><i id="xpbar"></i></div></button>
+      <button class="pill energy" id="energyPill"><img src="assets/items/energy.webp" alt=""><b id="energy">40</b><small id="energyTimer"></small></button>
+      <div class="pill coins" id="coinPill"><img src="assets/items/coin.webp" alt=""><b id="coins">0</b></div>
+    </header>
+
+    <section class="strip" id="strip" aria-label="Bağın">
+      <div id="stripScene" class="scene"></div>
+      <div class="strip-name" id="stripName"></div>
+      <div class="season hidden" id="season"></div>
+      <button class="stage-pill" id="stagePill"></button>
+    </section>
+
+    <div class="orders-heading"><span>GÜL DÜKANI <small> · sürüşdür →</small></span><button id="dailyBtn">Günün hədiyyəsi</button></div>
+    <section class="orders" id="orders" aria-label="Sifarişlər"></section>
+
+    <main class="board" id="board"></main>
+
+    <section class="info" id="info"></section>
+
+    <nav class="nav">
+      <button id="btnGarden">🏡<span>Bağ</span></button>
+      <button id="btnShop">🏪<span>Dükan</span></button>
+      <button id="btnStage">📜<span>Mərhələ</span></button>
+      <button id="btnAd">📺<span>Enerji</span></button>
+      <button id="btnMenu">⚙️<span>Menyu</span></button>
+    </nav>
+  </div>
+
+  <!-- Bağ görünüşü: dekor yerləşdirmək -->
+  <section id="gardenView" class="screen hidden">
+    <div class="gv-head">
+      <button class="round" id="gvPrev" aria-label="Əvvəlki bağ">‹</button>
+      <div class="gv-title"><b id="gvName"></b><small id="gvStats"></small></div>
+      <button class="round" id="gvNext" aria-label="Növbəti bağ">›</button>
+    </div>
+    <div class="gv-wrap"><div id="gvScene" class="scene"></div></div>
+    <p class="gv-hint" id="gvHint"></p>
+    <div class="gv-bottom">
+      <div class="pill coins"><img src="assets/items/coin.webp" alt=""><b id="gvCoins">0</b></div>
+      <button class="btn primary" id="gvClose">Oyuna qayıt</button>
+    </div>
+  </section>
+
+  <div class="sheet hidden" id="sheet">
+    <div class="sheet-body" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <button id="sheetHandle" aria-label="Paneli bağla: toxun və ya aşağı sürüşdür"><i></i><span>Aşağı sürüşdür · bağla</span></button>
+      <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="close" id="sheetClose" aria-label="Bağla">✕</button></div>
+      <div id="sheetContent"></div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <div class="drag-ghost hidden" id="ghost"></div>
+  <div id="fx"></div>
+  <div id="curtain" class="hidden"><span>🌸</span></div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

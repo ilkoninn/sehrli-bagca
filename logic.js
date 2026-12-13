@@ -1,3 +1,4 @@
+import { PEOPLE } from './portraits.js';
 // Sehrli Bağça v2: oyun məntiqi (UI-dan asılı deyil, node --test ilə yoxlanır).
 // Döngü: kisəyə toxun → toxumları birləşdir → müştəri sifarişini göndər → pulla bağı bəzə →
 // gözəllik + şöhrət → daha varlı müştərilər → 20 mərhələ (5 bağ) → limitsiz rejim.
@@ -124,7 +125,7 @@ export const CUSTOMERS = {
   holiday: { name: 'Bayram tədbiri', icon: '🎉', special: true, stage: 3, n: [2, 3], lv: [3, 4], pay: 1.6, pref: 'any', mins: 9 },
 };
 
-const NAMES = ['Leyla', 'Nərmin', 'Orxan', 'Aysel', 'Kamran', 'Günay', 'Rəşad', 'Səbinə', 'Tural', 'Nigar', 'Fərid', 'Lalə', 'Elvin', 'Aytən', 'Murad', 'Zəhra'];
+const NAMES = PEOPLE.map(p => p.name);
 const MSGS = {
   student: ['Müəllimimə təşəkkür', 'Qrup yoldaşımın ad günü', 'İmtahandan keçdim!', 'Yataqxanaya bir az rəng'],
   neighbor: ['Anama ad günü üçün', 'Qonşuya xoş gəldin', 'Nənəmə bayram təbriki', 'Sadəcə xoşuma gəlir', 'Xəstəxanaya ziyarət'],

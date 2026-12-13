@@ -1,4 +1,4 @@
-# Sehrli Bağça (prototip v0.1)
+# Sehrli Bağça (prototip v4)
 
 Merge + gül dükanı oyunu. Saf HTML/CSS/JS, build yoxdur, PWA.
 
@@ -17,3 +17,11 @@ Mükafat günü UTC ilə dəyişir. Səs Menyu-dan idarə olunur; titrəmə ciha
 v2 `v2/` altında arxivlənib. v2 save avtomatik v3 olur; orijinal `sb2-backup-<id>` açarında qalır.
 Arxivdə oynamaq `sb2-archive-<id>` açarına yazır, əsas oyunu dəyişmir.
 Yeni bitmap tələb olunmadı: mövcud WebP şəkilləri və yüngül SVG portretlər istifadə edilir.
+
+## v4 (2026-12-13)
+16 ad üçün cins, yaş, saç, geyim və eynək müxtəlifliyi olan sabit SVG portretlər.
+Dekor şəkilləri sabit contain qutusundadır; bütün sikkələr eyni qızılı assetdir.
+Mərhələ statusu SVG-dir, lövhə telefon enini doldurur, bağ səhnəsi tam hündürlükdədir.
+Save sxemi v3 olaraq qalır: mövcud irəliləyiş və profil açarları dəyişmir.
+v3 `v3/` arxivindədir; ayrıca `sb3-archive-*` yaddaş açarları istifadə edir.
+Kiçik ekran smoke: `uv run --with playwright python tests/smoke.py http://localhost:18764/ /tmp/v4-small 360 640`.
